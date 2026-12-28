@@ -67,6 +67,7 @@ blend octane = (1 - x(e))*H + x(e)*99.5
 - Never reload without asking. Updates go through the prompt.
 - Look: rounded cards on a pale background, a green result panel, yellow for E85 and black for pump gas, Figtree font (bundled, so it works offline), tabs at the bottom.
 - Only the slider's thumb responds to touch, so scrolling past one can't change a value.
+- The whole calculator (with "More settings" closed) should fit without scrolling at 360x728, a small 1080p phone with the app installed.
 - A blank "Fill to" box means full.
 - Tap targets at least 44px. Inputs at least 16px text, or iPhones zoom in. Support light and dark.
 - Always say "Estimated octane" (or "est." in tight lists).

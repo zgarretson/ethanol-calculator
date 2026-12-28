@@ -107,7 +107,7 @@ export function App() {
         <>
           <div className="top">
             <header className="bar">
-              <h1>Blend Calc</h1>
+              <h1 className="hidden">Blend Calc</h1>
               {data.cars.length > 0 ? (
                 <select
                   className="pill"
@@ -127,6 +127,9 @@ export function App() {
                   Add a car
                 </button>
               )}
+              <button type="button" className="pill save" disabled={!canSave} onClick={saveFillUp}>
+                Save fill-up
+              </button>
             </header>
             <Options
               label="Calculator mode"
@@ -149,9 +152,6 @@ export function App() {
               </aside>
             )}
             <Calculator mode={mode} form={form} onChange={editForm} />
-            <button type="button" className="primary" disabled={!canSave} onClick={saveFillUp}>
-              Save fill-up
-            </button>
           </div>
         </>
       )}

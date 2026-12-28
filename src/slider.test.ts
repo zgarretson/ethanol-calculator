@@ -25,6 +25,7 @@ describe('sliders', () => {
     for (const max of [0.3, 1, 3.7, 7, 12, 40, 100, 250]) {
       const { marks } = numberScale(fuelRange(max)!, ' gal')
       expect(marks.length).toBeLessThanOrEqual(8)
+      expect(numberScale(fuelRange(max)!, ' gal', 5).marks.length).toBeLessThanOrEqual(6)
       expect(marks.every((m) => m.at >= 0 && m.at <= 1)).toBe(true)
     }
   })

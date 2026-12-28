@@ -51,10 +51,10 @@ export interface SliderScale {
   format: (value: number) => string
 }
 
-/** A mark at each round number, spaced widely enough to read on a narrow phone. */
-export function numberScale(range: SliderRange, unit: '%' | ' gal'): SliderScale {
+/** A mark at each round number, with at most `gaps` spaces between them so they stay readable. */
+export function numberScale(range: SliderRange, unit: '%' | ' gal', gaps = 7): SliderScale {
   const format = (value: number) => `${Number(value.toFixed(1))}${unit}`
-  const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (range.max - range.min) / s <= 7) ?? range.max
+  const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (range.max - range.min) / s <= gaps) ?? range.max
   const marks: Mark[] = []
   for (let v = Math.ceil(range.min / step) * step; v <= range.max + 1e-9; v += step) {
     marks.push({ at: trackPosition(v, range), label: unit === '%' ? format(v) : String(v) })

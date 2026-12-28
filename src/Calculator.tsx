@@ -27,7 +27,7 @@ export function Calculator({ mode, form, onChange }: Props) {
   const level = form.unit === '%' ? (parse(form.level) / 100) * size : parse(form.level)
   const levelScale = levelRange && tankScale(levelRange)
   const roomRange = fuelRange(size - level)
-  const roomScale = roomRange && numberScale(roomRange, ' gal')
+  const roomScale = roomRange && numberScale(roomRange, ' gal', 5)
   const target = targetRange(form.gasEthanol, form.e85Ethanol)
 
   // A blank box or the end of the slider means full.
@@ -37,21 +37,18 @@ export function Calculator({ mode, form, onChange }: Props) {
   return (
     <>
       {mode === 'target' ? (
-        <Card>
-          <div className="row">
-            <div className="row-line">
-              <h2>Target ethanol</h2>
-              <NumberInput label="Target ethanol percent" value={form.target} onChange={set('target')} suffix="%" />
-            </div>
-            <Slider
-              label="Target ethanol"
-              value={form.target}
-              range={target}
-              scale={numberScale(target, '%')}
-              suffix="%"
-              onChange={set('target')}
-            />
+        <Card title="Target ethanol">
+          <Slider
+            label="Target ethanol"
+            value={form.target}
+            range={target}
+            scale={numberScale(target, '%')}
+            suffix="%"
+            onChange={set('target')}
+          />
+          <div className="row-line picks">
             <Options look="chips" label="Common targets" options={TARGETS} value={form.target} onChange={set('target')} />
+            <NumberInput label="Target ethanol percent" value={form.target} onChange={set('target')} suffix="%" />
           </div>
         </Card>
       ) : (
@@ -61,21 +58,12 @@ export function Calculator({ mode, form, onChange }: Props) {
         </Card>
       )}
 
-      <Card
-        title="Your tank"
-        action={
+      <Card label="Your tank">
+        <div className="pair">
+          <Row label="Tank size" value={form.tankSize} onChange={set('tankSize')} suffix="gal" />
           <Options label="Measure fuel in" options={UNITS} value={form.unit} onChange={(u) => onChange(changeUnit(form, u))} />
-        }
-      >
-        <Row label="Tank size" value={form.tankSize} onChange={set('tankSize')} suffix="gal" />
+        </div>
         <Row label="Fuel now" value={form.level} onChange={set('level')} suffix={form.unit} range={levelRange} scale={levelScale} />
-        <Row
-          label="Ethanol in that fuel"
-          value={form.tankEthanol}
-          onChange={set('tankEthanol')}
-          suffix="%"
-          note={carried ? 'Ethanol and octane carried over from your last fill-up.' : undefined}
-        />
         {mode === 'target' && (
           <Row
             label="Fill to"
@@ -83,36 +71,33 @@ export function Calculator({ mode, form, onChange }: Props) {
             placeholder="Full"
             onChange={setFill}
             suffix={form.fillFull ? undefined : form.unit}
-            range={levelRange} scale={levelScale}
+            range={levelRange}
+            scale={levelScale}
             sliderValue={form.fillFull && levelRange ? String(levelRange.max) : form.fillLevel}
             onSlide={slideFill}
           />
         )}
       </Card>
 
-      <Card title="At the station">
-        <div className="row">
-          <div className="row-line">
-            <span>Pump gas octane</span>
-            <NumberInput label="Pump gas octane" value={form.gasOctane} onChange={set('gasOctane')} />
-          </div>
-          <Options look="chips" label="Common octanes" options={OCTANES} value={form.gasOctane} onChange={set('gasOctane')} />
+      <Card label="Fuel details">
+        <div className="pair">
+          <Row label="Ethanol in tank" value={form.tankEthanol} onChange={set('tankEthanol')} suffix="%" />
+          <Row label="Ethanol in E85" value={form.e85Ethanol} onChange={set('e85Ethanol')} suffix="%" />
         </div>
-        <Row
-          label="Ethanol in the E85"
-          value={form.e85Ethanol}
-          onChange={set('e85Ethanol')}
-          suffix="%"
-          note="Varies by station and season. Test it or check the pump label if you can."
-        />
+        <div className="row row-line picks octane">
+          <span>Pump gas octane</span>
+          <Options look="chips" label="Common octanes" options={OCTANES} value={form.gasOctane} onChange={set('gasOctane')} />
+          <NumberInput label="Pump gas octane" value={form.gasOctane} onChange={set('gasOctane')} />
+        </div>
       </Card>
 
       <details className="card more">
         <summary>
           <h2>More settings</h2>
           <span className="note">
-            Pump gas {form.gasEthanol.trim() || '–'}% ethanol, tank octane{' '}
-            {typedOctane || `${autoText} (${carried ? 'last fill-up' : 'estimated'})`}
+            {carried
+              ? `Tank ethanol and octane (${typedOctane || autoText}) from last fill-up`
+              : `Pump gas ${form.gasEthanol.trim() || '–'}% ethanol, tank octane ${typedOctane || `${autoText} (estimated)`}`}
           </span>
         </summary>
         <Row label="Ethanol in pump gas" value={form.gasEthanol} onChange={set('gasEthanol')} suffix="%" />

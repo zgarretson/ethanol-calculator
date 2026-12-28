@@ -100,13 +100,23 @@ interface RowProps {
   onSlide?: (value: string) => void
 }
 
-/** One line of a card: label, number box, and a slider underneath when there is a range. */
+/** One line of a card: label, then a slider when there is a range, then the number box. */
 export function Row({ label, value, onChange, suffix, placeholder, note, range, scale, sliderValue, onSlide }: RowProps) {
   const id = useId()
   return (
     <div className="row">
       <div className="row-line">
         <label htmlFor={id}>{label}</label>
+        {range && scale && (
+          <Slider
+            label={label}
+            value={sliderValue ?? value}
+            range={range}
+            scale={scale}
+            suffix={suffix ?? ''}
+            onChange={onSlide ?? onChange}
+          />
+        )}
         <NumberInput
           id={id}
           value={value}
@@ -116,16 +126,6 @@ export function Row({ label, value, onChange, suffix, placeholder, note, range, 
           describedBy={note && `${id}-note`}
         />
       </div>
-      {range && scale && (
-        <Slider
-          label={label}
-          value={sliderValue ?? value}
-          range={range}
-          scale={scale}
-          suffix={suffix ?? ''}
-          onChange={onSlide ?? onChange}
-        />
-      )}
       {note && (
         <p className="note" id={`${id}-note`}>
           {note}
@@ -157,15 +157,11 @@ export function Options<T extends string>({ label, options, value, onChange, loo
   )
 }
 
-export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
+/** `label` names a card for screen readers when it has no visible title. */
+export function Card({ title, label, children }: { title?: string; label?: string; children: ReactNode }) {
   return (
-    <section className="card">
-      {title && (
-        <div className="card-head">
-          <h2>{title}</h2>
-          {action}
-        </div>
-      )}
+    <section className="card" aria-label={label}>
+      {title && <h2 className="card-head">{title}</h2>}
       {children}
     </section>
   )
