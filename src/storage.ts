@@ -28,8 +28,12 @@ export interface FillUp {
   octane: number
 }
 
+export const THEMES = ['auto', 'light', 'dark'] as const
+export type Theme = (typeof THEMES)[number]
+
 export interface SavedData {
   version: typeof VERSION
+  theme: Theme
   safetyNoteSeen: boolean
   cars: Car[]
   lastCarId: string | null
@@ -39,6 +43,7 @@ export interface SavedData {
 
 export const EMPTY: SavedData = {
   version: VERSION,
+  theme: 'auto',
   safetyNoteSeen: false,
   cars: [],
   lastCarId: null,
@@ -70,6 +75,7 @@ export function parseSaved(text: string | null): SavedData {
   const cars = Array.isArray(data.cars) ? data.cars.filter(isCar) : []
   return {
     version: VERSION,
+    theme: THEMES.find((t) => t === data.theme) ?? 'auto',
     safetyNoteSeen: data.safetyNoteSeen === true,
     cars,
     lastCarId: cars.find((c) => c.id === data.lastCarId)?.id ?? null,

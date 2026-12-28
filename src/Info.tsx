@@ -1,4 +1,17 @@
-import { Page } from './components'
+import { Page, Segmented } from './components'
+import type { Theme } from './storage'
+
+const THEME_OPTIONS: { value: Theme; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'light', label: 'Day' },
+  { value: 'dark', label: 'Night' },
+]
+
+interface Props {
+  theme: Theme
+  onTheme: (theme: Theme) => void
+  onBack: () => void
+}
 
 export function SafetyText() {
   return (
@@ -9,9 +22,12 @@ export function SafetyText() {
   )
 }
 
-export function Info({ onBack }: { onBack: () => void }) {
+export function Info({ theme, onTheme, onBack }: Props) {
   return (
-    <Page title="Info" onBack={onBack}>
+    <Page title="Settings and info" onBack={onBack}>
+      <h2>Appearance</h2>
+      <Segmented label="Appearance" options={THEME_OPTIONS} value={theme} onChange={onTheme} />
+      <p className="note">Auto follows your phone’s light or dark setting.</p>
       <h2>Before you fill up</h2>
       <SafetyText />
       <h2>About the octane estimate</h2>

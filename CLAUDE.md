@@ -26,6 +26,7 @@ Logic is in pure `.ts` files with tests. UI is in `.tsx` files.
 | `src/storage.ts` | The only file that touches localStorage. One versioned record; drops damaged items on load. |
 | `src/App.tsx` | Holds all state, picks the screen |
 | `src/useScreen.ts` | Screens in browser history, so the phone's back button works |
+| `src/theme.ts` | Applies Auto, Day or Night. Night colors are listed twice in `styles.css`; change both. |
 | `src/viewport.ts` | Sizes the app to the visible area so the result stays above the keyboard |
 | `src/UpdatePrompt.tsx` | Registers the service worker and offers updates |
 | `vite.config.ts` | Build, manifest and offline settings |

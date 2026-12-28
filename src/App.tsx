@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Calculator } from './Calculator'
 import { CarForm, CarList } from './Cars'
 import { Segmented } from './components'
@@ -8,6 +8,7 @@ import { History } from './History'
 import { Info, SafetyText } from './Info'
 import { Result } from './Result'
 import { load, save, type Car, type SavedData } from './storage'
+import { applyTheme } from './theme'
 import { UpdatePrompt, useAppUpdate } from './UpdatePrompt'
 import { useScreen } from './useScreen'
 
@@ -24,6 +25,7 @@ export function App() {
   const [notice, setNotice] = useState<Notice>()
   const { screen, open, back } = useScreen()
   const update = useAppUpdate()
+  useLayoutEffect(() => applyTheme(data.theme), [data.theme])
 
   /** Updates and stores data. Tells the user if the phone refused to save. */
   const commit = (next: SavedData, success?: Notice) => {
@@ -67,7 +69,7 @@ export function App() {
 
   switch (screen.name) {
     case 'info':
-      return <Info onBack={back} />
+      return <Info theme={data.theme} onTheme={(theme) => commit({ ...data, theme })} onBack={back} />
     case 'cars':
       return <CarList cars={data.cars} onEdit={(carId) => open({ name: 'edit-car', carId })} onBack={back} />
     case 'edit-car':
@@ -108,7 +110,7 @@ export function App() {
           <nav>
             {(['cars', 'history', 'info'] as const).map((name) => (
               <button key={name} type="button" className="plain" onClick={() => open({ name })}>
-                {{ cars: 'Cars', history: 'History', info: 'Info' }[name]}
+                {{ cars: 'Cars', history: 'History', info: 'Settings' }[name]}
               </button>
             ))}
           </nav>

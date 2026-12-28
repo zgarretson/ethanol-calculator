@@ -107,6 +107,12 @@ describe('saved data', () => {
   it.each([null, '', '{bad', '5', '{"version":99}'])('falls back to empty for %j', (t) => {
     expect(parseSaved(t)).toEqual(EMPTY)
   })
+  it('keeps cars saved before the theme setting existed, and ignores unknown themes', () => {
+    const { theme: _, ...older } = saveCar(EMPTY, wagon)
+    expect(parseSaved(JSON.stringify(older))).toEqual({ ...older, theme: 'auto' })
+    expect(parseSaved(JSON.stringify({ ...older, theme: 'dark' })).theme).toBe('dark')
+    expect(parseSaved(JSON.stringify({ ...older, theme: 'pink' })).theme).toBe('auto')
+  })
   it('drops damaged items but keeps good ones', () => {
     const text = JSON.stringify({ version: 1, cars: [wagon, { id: 'x' }], lastCarId: 'gone', fillUps: [{ id: 'y' }] })
     expect(parseSaved(text)).toEqual({ ...EMPTY, cars: [wagon] })

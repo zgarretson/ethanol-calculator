@@ -1,7 +1,7 @@
 import { NumberField, QuickPick, Section, Segmented } from './components'
 import { autoTankOctane, changeUnit, fmtOctane, isCarriedOver, type FormState, type Mode } from './form'
 
-const TARGETS = ['20', '30', '40', '50'].map((value) => ({ value, label: `E${value}` }))
+const TARGETS = ['20', '30', '45', '50', '60'].map((value) => ({ value, label: `E${value}` }))
 const OCTANES = ['87', '89', '91', '93'].map((value) => ({ value, label: value }))
 
 interface Props {

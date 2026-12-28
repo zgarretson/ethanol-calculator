@@ -17,8 +17,9 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* Night colors appear twice: when the phone is dark (unless Day is chosen), and when Night is chosen. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #000000;
     --panel: #1c1c1b;
     --ink: #ffffff;
@@ -30,6 +31,19 @@
     --focus: #8ab8ff;
   }
 }
+:root[data-theme='dark'] {
+  --bg: #000000;
+  --panel: #1c1c1b;
+  --ink: #ffffff;
+  --muted: #c4c4c0;
+  --line: #8a8a86;
+  --warn-bg: #ff9d8f;
+  --warn-ink: #1a0000;
+  --danger: #ff9d8f;
+  --focus: #8ab8ff;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
@@ -127,8 +141,9 @@ button { min-height: 44px; border: 0; background: none; cursor: pointer; touch-a
 .input-box input::placeholder { color: var(--muted); opacity: 1; }
 .suffix { flex: none; padding-right: 12px; color: var(--muted); pointer-events: none; }
 .note { margin-top: 6px; font-size: 0.88rem; color: var(--muted); }
-.picks { display: flex; gap: 8px; }
-.picks .segmented { flex: 1; min-width: 0; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The number box drops to its own line on very narrow phones, keeping each button at least 44px. */
+.picks .segmented { flex: 1; min-width: min(100%, 236px); }
 .picks .segmented button { padding: 0 2px; }
 .picks .input-box { flex: 0 0 84px; }
 
