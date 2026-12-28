@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { Calculator } from './Calculator'
+import { CarForm, CarList } from './Cars'
+import { Segmented } from './components'
+import { compute, fmtBlend, type FormState, type Mode } from './form'
+import { addFillUp, formAfterFillUp, formForCar, NO_CAR, removeCar, removeFillUp, saveCar } from './garage'
+import { History } from './History'
+import { Info, SafetyText } from './Info'
+import { Result } from './Result'
+import { load, save, type Car, type SavedData } from './storage'
+import { UpdatePrompt, useAppUpdate } from './UpdatePrompt'
+import { useScreen } from './useScreen'
+
+interface Notice {
+  text: string
+  /** State to restore if the user taps Undo. */
+  undo?: { data: SavedData; form: FormState }
+}
+
+export function App() {
+  const [data, setData] = useState(load)
+  const [form, setForm] = useState(() => formForCar(data, data.lastCarId))
+  const [mode, setMode] = useState<Mode>('target')
+  const [notice, setNotice] = useState<Notice>()
+  const { screen, open, back } = useScreen()
+  const update = useAppUpdate()
+
+  /** Updates and stores data. Tells the user if the phone refused to save. */
+  const commit = (next: SavedData, success?: Notice) => {
+    setData(next)
+    setNotice(save(next) ? success : { text: 'Your browser blocked saving, so this will be lost when you close the app.' })
+  }
+
+  const editForm = (next: FormState) => {
+    setForm(next)
+    setNotice(undefined)
+  }
+
+  const selectCar = (id: string | null) => {
+    const next = { ...data, lastCarId: id }
+    commit(next)
+    setForm(formForCar(next, id))
+  }
+
+  const storeCar = (car: Car) => {
+    const next = saveCar(data, car)
+    commit(next)
+    // Refill the calculator, but keep a fuel level that was already typed.
+    if (next.lastCarId === car.id) {
+      setForm({ ...formForCar(next, car.id), unit: form.unit, level: form.level })
+    }
+    back()
+  }
+
+  const deleteCar = (id: string) => {
+    const next = removeCar(data, id)
+    commit(next)
+    if (data.lastCarId === id) setForm(formForCar(next, null))
+    back()
+  }
+
+  const deleteFillUp = (id: string) => {
+    const next = removeFillUp(data, form, id)
+    commit(next.data)
+    setForm(next.form)
+  }
+
+  switch (screen.name) {
+    case 'info':
+      return <Info onBack={back} />
+    case 'cars':
+      return <CarList cars={data.cars} onEdit={(carId) => open({ name: 'edit-car', carId })} onBack={back} />
+    case 'edit-car':
+      return (
+        <CarForm
+          car={data.cars.find((c) => c.id === screen.carId)}
+          suggestedTankSize={data.lastCarId ? '' : form.tankSize}
+          onSave={storeCar}
+          onDelete={deleteCar}
+          onBack={back}
+        />
+      )
+    case 'history':
+      return <History fillUps={data.fillUps} onDelete={deleteFillUp} onBack={back} />
+  }
+
+  const outcome = compute(mode, form)
+  const blend = outcome.kind === 'result' ? outcome.blend : undefined
+  const canSave = blend !== undefined && blend.e85Gallons + blend.gasGallons > 0
+
+  const saveFillUp = () => {
+    if (!blend || !canSave) return
+    const next = addFillUp(data, blend, new Date())
+    commit(next, { text: `Saved ${fmtBlend(blend.ethanol)}.`, undo: { data, form } })
+    setForm(formAfterFillUp(next, form))
+  }
+
+  const undo = (to: { data: SavedData; form: FormState }) => {
+    commit(to.data)
+    setForm(to.form)
+  }
+
+  return (
+    <main className="shell">
+      <div className="top">
+        <header className="bar">
+          <h1>Blend Calc</h1>
+          <nav>
+            {(['cars', 'history', 'info'] as const).map((name) => (
+              <button key={name} type="button" className="plain" onClick={() => open({ name })}>
+                {{ cars: 'Cars', history: 'History', info: 'Info' }[name]}
+              </button>
+            ))}
+          </nav>
+        </header>
+        <Segmented
+          className="modes"
+          label="Calculator mode"
+          options={[{ value: 'target', label: 'What do I add?' }, { value: 'mix', label: 'What will I get?' }]}
+          value={mode}
+          onChange={setMode}
+        />
+        <Result mode={mode} outcome={outcome} />
+      </div>
+      <div className="inputs">
+        {!data.safetyNoteSeen && (
+          <aside className="first-run" aria-label="Safety note">
+            <SafetyText />
+            <button type="button" className="primary" onClick={() => commit({ ...data, safetyNoteSeen: true })}>
+              Got it
+            </button>
+          </aside>
+        )}
+        {data.cars.length > 0 && (
+          <div className="field car-picker">
+            <label htmlFor="car">Car</label>
+            <select id="car" value={data.lastCarId ?? ''} onChange={(e) => selectCar(e.target.value || null)}>
+              {data.cars.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value="">{NO_CAR}</option>
+            </select>
+          </div>
+        )}
+        <Calculator mode={mode} form={form} onChange={editForm} />
+      </div>
+      <footer className="save-bar">
+        <div role="status">
+          {update.available && <UpdatePrompt onInstall={update.install} onDismiss={update.dismiss} />}
+          {notice && (
+            <p className="notice">
+              {notice.text}
+              {notice.undo && (
+                <button type="button" className="plain" onClick={() => undo(notice.undo!)}>
+                  Undo
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+        <button type="button" className="primary" disabled={!canSave} onClick={saveFillUp}>
+          Save fill-up
+        </button>
+      </footer>
+    </main>
+  )
+}
