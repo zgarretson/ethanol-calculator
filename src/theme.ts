@@ -1,7 +1,7 @@
 import type { Theme } from './storage'
 
-const LIGHT = '#ffffff'
-const DARK = '#000000'
+const LIGHT = '#eef1f0'
+const DARK = '#0d1411'
 
 /** Applies the chosen theme. "auto" follows the phone, which the stylesheet handles by itself. */
 export function applyTheme(theme: Theme) {

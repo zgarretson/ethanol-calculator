@@ -77,6 +77,10 @@ describe('helpers', () => {
     expect(changeUnit(form(), '%').level).toBe('25')
     expect(changeUnit(changeUnit(form(), '%'), 'gal').level).toBe('4')
   })
+  it('goes back to full when a fill level can’t be converted', () => {
+    expect(changeUnit(form({ tankSize: '', fillFull: false, fillLevel: '10' }), '%').fillFull).toBe(true)
+    expect(changeUnit(form({ fillFull: false, fillLevel: '8' }), '%')).toMatchObject({ fillFull: false, fillLevel: '50' })
+  })
   it('names blends without trailing zeros', () => {
     expect([fmtBlend(0.3), fmtBlend(0.275)]).toEqual(['E30', 'E27.5'])
   })

@@ -11,7 +11,7 @@ export default defineConfig({
       // Never reload mid-use: the app asks first (see UpdatePrompt.tsx).
       registerType: 'prompt',
       includeManifestIcons: false, // globPatterns already covers them
-      workbox: { globPatterns: ['**/*.{html,js,css,svg,png}'] },
+      workbox: { globPatterns: ['**/*.{html,js,css,svg,png,woff2}'] },
       manifest: {
         name: 'Ethanol Blend Calculator',
         short_name: 'Blend Calc',

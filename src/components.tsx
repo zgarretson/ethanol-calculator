@@ -1,27 +1,6 @@
-import { useId, type ReactNode } from 'react'
-
-interface NumberFieldProps {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  suffix?: string
-  placeholder?: string
-  note?: string
-}
-
-export function NumberField({ label, value, onChange, suffix, placeholder, note }: NumberFieldProps) {
-  const id = useId()
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <div className="input-box">
-        <NumberInput id={id} value={value} onChange={onChange} placeholder={placeholder} describedBy={note && `${id}-note`} />
-        {suffix && <span className="suffix">{suffix}</span>}
-      </div>
-      {note && <p className="note" id={`${id}-note`}>{note}</p>}
-    </div>
-  )
-}
+import { useId, type CSSProperties, type ReactNode } from 'react'
+import { parse } from './form'
+import { textAt, thumbAt, trackMax, trackPosition, type SliderRange, type SliderScale } from './slider'
 
 interface NumberInputProps {
   id?: string
@@ -30,39 +9,145 @@ interface NumberInputProps {
   onChange: (value: string) => void
   placeholder?: string
   describedBy?: string
+  suffix?: string
 }
 
-function NumberInput({ id, label, value, onChange, placeholder, describedBy }: NumberInputProps) {
+/** A number box with its unit. The outer label or `label` names it. */
+export function NumberInput({ id, label, value, onChange, placeholder, describedBy, suffix }: NumberInputProps) {
   return (
-    <input
-      id={id}
-      aria-label={label}
-      aria-describedby={describedBy}
-      type="text"
-      inputMode="decimal"
-      enterKeyHint="done"
-      autoComplete="off"
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      onFocus={(e) => e.target.select()}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-    />
+    <span className="entry">
+      <input
+        id={id}
+        aria-label={label}
+        aria-describedby={describedBy}
+        type="text"
+        inputMode="decimal"
+        enterKeyHint="done"
+        autoComplete="off"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      {suffix && <span className="suffix">{suffix}</span>}
+    </span>
   )
 }
 
-interface SegmentedProps<T extends string> {
+interface SliderProps {
   label: string
-  options: { value: T; label: string }[]
-  value: T
-  onChange: (value: T) => void
-  className?: string
+  /** Text from the number box, so the two always agree. */
+  value: string
+  range: SliderRange
+  scale: SliderScale
+  suffix: string
+  onChange: (value: string) => void
 }
 
-/** A row of options where exactly one is on. */
-export function Segmented<T extends string>({ label, options, value, onChange, className = '' }: SegmentedProps<T>) {
+const place = (at: number) => ({ '--at': at }) as CSSProperties
+
+export function Slider({ label, value, range, scale, suffix, onChange }: SliderProps) {
+  const thumb = thumbAt(value, range)
+  const update = (n: number) => onChange(textAt(n, range))
+  // The label always matches the box, even past the end of the track. Blank or absurd numbers show none.
+  const typed = parse(value)
+  const shown = typed < 1000 ? typed : undefined
+  const reading = shown === undefined ? 'not set' : scale.format(shown)
+  const amount = `${value.trim()} ${suffix}`
   return (
-    <div className={`segmented ${className}`} role="group" aria-label={label}>
+    <div className="slider">
+      {shown !== undefined && (
+        <span className="slider-value" style={place(trackPosition(shown, range))} aria-hidden="true">
+          {reading}
+        </span>
+      )}
+      <input
+        type="range"
+        aria-label={`${label} slider`}
+        aria-valuetext={suffix === 'gal' && shown !== undefined ? `${amount}, ${reading}` : reading}
+        min={range.min}
+        max={trackMax(range)}
+        step={range.step}
+        value={thumb}
+        style={place(trackPosition(thumb, range))}
+        onChange={(e) => update(Number(e.target.value))}
+        // Tapping the thumb without moving it fills in a blank box, e.g. 0 for an empty tank.
+        onPointerUp={() => value.trim() === '' && update(thumb)}
+      />
+      <div className="scale" aria-hidden="true">
+        {scale.marks.map((m) => (
+          <span key={m.label} style={place(m.at)}>
+            {m.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface RowProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  suffix?: string
+  placeholder?: string
+  note?: string
+  range?: SliderRange
+  scale?: SliderScale
+  /** What the slider shows, when that differs from the text in the box. */
+  sliderValue?: string
+  onSlide?: (value: string) => void
+}
+
+/** One line of a card: label, number box, and a slider underneath when there is a range. */
+export function Row({ label, value, onChange, suffix, placeholder, note, range, scale, sliderValue, onSlide }: RowProps) {
+  const id = useId()
+  return (
+    <div className="row">
+      <div className="row-line">
+        <label htmlFor={id}>{label}</label>
+        <NumberInput
+          id={id}
+          value={value}
+          onChange={onChange}
+          suffix={suffix}
+          placeholder={placeholder}
+          describedBy={note && `${id}-note`}
+        />
+      </div>
+      {range && scale && (
+        <Slider
+          label={label}
+          value={sliderValue ?? value}
+          range={range}
+          scale={scale}
+          suffix={suffix ?? ''}
+          onChange={onSlide ?? onChange}
+        />
+      )}
+      {note && (
+        <p className="note" id={`${id}-note`}>
+          {note}
+        </p>
+      )}
+    </div>
+  )
+}
+
+interface OptionsProps<T extends string> {
+  label: string
+  options: readonly { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+  /** "switch" is one joined control; "chips" are separate buttons. */
+  look?: 'switch' | 'chips'
+}
+
+/** A row of options where at most one is on. */
+export function Options<T extends string>({ label, options, value, onChange, look = 'switch' }: OptionsProps<T>) {
+  return (
+    <div className={look} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}
@@ -72,56 +157,36 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
   )
 }
 
-interface QuickPickProps {
-  label: string
-  picks: { value: string; label: string }[]
-  value: string
-  onChange: (value: string) => void
-  customLabel: string
-  suffix?: string
-}
-
-/** Quick-pick buttons plus a box for any other number. */
-export function QuickPick({ label, picks, value, onChange, customLabel, suffix }: QuickPickProps) {
+export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <fieldset className="quick-pick">
-      <legend>{label}</legend>
-      <div className="picks">
-        <Segmented label={label} options={picks} value={value} onChange={onChange} />
-        <div className="input-box">
-          <NumberInput label={customLabel} value={value} onChange={onChange} />
-          {suffix && <span className="suffix">{suffix}</span>}
+    <section className="card">
+      {title && (
+        <div className="card-head">
+          <h2>{title}</h2>
+          {action}
         </div>
-      </div>
-    </fieldset>
-  )
-}
-
-export function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
-  return (
-    <main className="page">
-      <header className="page-head">
-        <button type="button" className="plain" onClick={onBack}>
-          ‹ Back
-        </button>
-        <h1>{title}</h1>
-      </header>
-      {/* Focusable so long pages can be scrolled from a keyboard. */}
-      <div className="page-body" tabIndex={0} role="region" aria-label={title}>
-        {children}
-      </div>
-    </main>
-  )
-}
-
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="section">
-      <div className="section-head">
-        <h2>{title}</h2>
-        {action}
-      </div>
+      )}
       {children}
     </section>
+  )
+}
+
+/** A screen other than the calculator. Tab screens have no Back button because the tabs do that job. */
+export function Page({ title, onBack, children }: { title: string; onBack?: () => void; children: ReactNode }) {
+  return (
+    <>
+      <header className="bar">
+        <h1>{title}</h1>
+        {onBack && (
+          <button type="button" className="pill" onClick={onBack}>
+            Back
+          </button>
+        )}
+      </header>
+      {/* Focusable so long pages can be scrolled from a keyboard. */}
+      <div className="scroll" tabIndex={0} role="region" aria-label={title}>
+        {children}
+      </div>
+    </>
   )
 }

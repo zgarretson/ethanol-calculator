@@ -25,6 +25,7 @@ Logic is in pure `.ts` files with tests. UI is in `.tsx` files.
 | `src/garage.ts` | Rules for cars, fill-ups and carrying over the last blend |
 | `src/storage.ts` | The only file that touches localStorage. One versioned record; drops damaged items on load. |
 | `src/App.tsx` | Holds all state, picks the screen |
+| `src/slider.ts` | Slider ranges and snapping. Every slider sits beside a number box for exact values. |
 | `src/useScreen.ts` | Screens in browser history, so the phone's back button works |
 | `src/theme.ts` | Applies Auto, Day or Night. Night colors are listed twice in `styles.css`; change both. |
 | `src/viewport.ts` | Sizes the app to the visible area so the result stays above the keyboard |
@@ -64,6 +65,9 @@ blend octane = (1 - x(e))*H + x(e)*99.5
 - If the shape of saved data changes, bump `VERSION` in `storage.ts` and convert old data. Unknown versions currently load as empty, which would lose people's cars.
 - Keep URLs relative (`base: './'`). Don't add a manifest `id`: it resolves to the site root and would clash with other apps on the same github.io address.
 - Never reload without asking. Updates go through the prompt.
+- Look: rounded cards on a pale background, a green result panel, yellow for E85 and black for pump gas, Figtree font (bundled, so it works offline), tabs at the bottom.
+- Only the slider's thumb responds to touch, so scrolling past one can't change a value.
+- A blank "Fill to" box means full.
 - Tap targets at least 44px. Inputs at least 16px text, or iPhones zoom in. Support light and dark.
 - Always say "Estimated octane" (or "est." in tight lists).
 - Keep dependencies few.

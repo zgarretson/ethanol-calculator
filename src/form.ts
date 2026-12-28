@@ -87,7 +87,9 @@ export function changeUnit(f: FormState, unit: Unit): FormState {
     if (!(size > 0) || Number.isNaN(n)) return ''
     return String(Number((unit === '%' ? (n / size) * 100 : (n / 100) * size).toFixed(2)))
   }
-  return { ...f, unit, level: convert(f.level), fillLevel: convert(f.fillLevel) }
+  const fillLevel = convert(f.fillLevel)
+  // A blank fill level means full.
+  return { ...f, unit, level: convert(f.level), fillLevel, fillFull: f.fillFull || fillLevel === '' }
 }
 
 const hint = (message: string): Outcome => ({ kind: 'hint', message })

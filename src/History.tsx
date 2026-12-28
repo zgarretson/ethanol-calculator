@@ -7,16 +7,15 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'nu
 interface Props {
   fillUps: FillUp[]
   onDelete: (id: string) => void
-  onBack: () => void
 }
 
-export function History({ fillUps, onDelete, onBack }: Props) {
+export function History({ fillUps, onDelete }: Props) {
   return (
-    <Page title="Fill-up history" onBack={onBack}>
+    <Page title="History">
       {fillUps.length === 0 ? (
         <p>No fill-ups yet. Tap “Save fill-up” on a result, and your next calculation starts from that blend.</p>
       ) : (
-        <ul className="list">
+        <ul className="card list">
           {fillUps.map((f) => {
             const date = dateFormat.format(new Date(f.date))
             return (
@@ -34,7 +33,7 @@ export function History({ fillUps, onDelete, onBack }: Props) {
                 </div>
                 <button
                   type="button"
-                  className="outline"
+                  className="small-button"
                   aria-label={`Delete ${fmtBlend(f.ethanol)} fill-up from ${date}`}
                   onClick={() => {
                     if (window.confirm(`Delete the ${fmtBlend(f.ethanol)} fill-up from ${date}?`)) onDelete(f.id)

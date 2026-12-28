@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { NumberField, Page } from './components'
+import { Card, Page, Row } from './components'
 import { DEFAULT_FORM } from './form'
 import { carProblem, newId } from './garage'
 import type { Car } from './storage'
@@ -7,16 +7,15 @@ import type { Car } from './storage'
 interface ListProps {
   cars: Car[]
   onEdit: (id: string | null) => void
-  onBack: () => void
 }
 
-export function CarList({ cars, onEdit, onBack }: ListProps) {
+export function CarList({ cars, onEdit }: ListProps) {
   return (
-    <Page title="Cars" onBack={onBack}>
+    <Page title="Cars">
       {cars.length === 0 ? (
         <p>Save a car and its tank size, usual target and usual fuel are filled in for you.</p>
       ) : (
-        <ul className="list">
+        <ul className="card list">
           {cars.map((car) => (
             <li key={car.id}>
               <div className="list-main">
@@ -25,7 +24,7 @@ export function CarList({ cars, onEdit, onBack }: ListProps) {
                   {car.tankSize} gal tank, E{car.target} target, {car.gasOctane} octane
                 </span>
               </div>
-              <button type="button" className="outline" aria-label={`Edit ${car.name}`} onClick={() => onEdit(car.id)}>
+              <button type="button" className="small-button" aria-label={`Edit ${car.name}`} onClick={() => onEdit(car.id)}>
                 Edit
               </button>
             </li>
@@ -78,26 +77,26 @@ export function CarForm({ car, suggestedTankSize, onSave, onDelete, onBack }: Fo
   return (
     <Page title={car ? 'Edit car' : 'Add a car'} onBack={onBack}>
       <form className="car-form" onSubmit={submit} noValidate>
-        <div className="field">
-          <label htmlFor="car-name">Name</label>
-          <div className="input-box">
-            <input
-              id="car-name"
-              type="text"
-              autoComplete="off"
-              maxLength={40}
-              value={draft.name}
-              onChange={(e) => set('name')(e.target.value)}
-            />
+        <Card>
+          <div className="row row-line">
+            <label htmlFor="car-name">Name</label>
+            <span className="entry wide">
+              <input
+                id="car-name"
+                type="text"
+                autoComplete="off"
+                maxLength={40}
+                value={draft.name}
+                onChange={(e) => set('name')(e.target.value)}
+              />
+            </span>
           </div>
-        </div>
-        <div className="row two">
-          <NumberField label="Tank size" value={draft.tankSize} onChange={set('tankSize')} suffix="gal" />
-          <NumberField label="Usual target" value={draft.target} onChange={set('target')} suffix="%" />
-          <NumberField label="Pump gas octane" value={draft.gasOctane} onChange={set('gasOctane')} />
-          <NumberField label="Pump gas ethanol" value={draft.gasEthanol} onChange={set('gasEthanol')} suffix="%" />
-          <NumberField label="E85 ethanol" value={draft.e85Ethanol} onChange={set('e85Ethanol')} suffix="%" />
-        </div>
+          <Row label="Tank size" value={draft.tankSize} onChange={set('tankSize')} suffix="gal" />
+          <Row label="Usual target ethanol" value={draft.target} onChange={set('target')} suffix="%" />
+          <Row label="Pump gas octane" value={draft.gasOctane} onChange={set('gasOctane')} />
+          <Row label="Ethanol in pump gas" value={draft.gasEthanol} onChange={set('gasEthanol')} suffix="%" />
+          <Row label="Ethanol in the E85" value={draft.e85Ethanol} onChange={set('e85Ethanol')} suffix="%" />
+        </Card>
         {problem && (
           <p className="message warning" role="alert">
             {problem}
@@ -109,7 +108,7 @@ export function CarForm({ car, suggestedTankSize, onSave, onDelete, onBack }: Fo
         {car && (
           <button
             type="button"
-            className="outline danger"
+            className="danger"
             onClick={() => {
               if (window.confirm(`Delete ${car.name}? Its fill-ups stay in your history.`)) onDelete(car.id)
             }}

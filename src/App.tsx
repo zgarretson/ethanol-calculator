@@ -1,13 +1,14 @@
 import { useLayoutEffect, useState } from 'react'
 import { Calculator } from './Calculator'
 import { CarForm, CarList } from './Cars'
-import { Segmented } from './components'
+import { Options } from './components'
 import { compute, fmtBlend, type FormState, type Mode } from './form'
 import { addFillUp, formAfterFillUp, formForCar, NO_CAR, removeCar, removeFillUp, saveCar } from './garage'
 import { History } from './History'
 import { Info, SafetyText } from './Info'
 import { Result } from './Result'
 import { load, save, type Car, type SavedData } from './storage'
+import { Tabs } from './Tabs'
 import { applyTheme } from './theme'
 import { UpdatePrompt, useAppUpdate } from './UpdatePrompt'
 import { useScreen } from './useScreen'
@@ -23,7 +24,7 @@ export function App() {
   const [form, setForm] = useState(() => formForCar(data, data.lastCarId))
   const [mode, setMode] = useState<Mode>('target')
   const [notice, setNotice] = useState<Notice>()
-  const { screen, open, back } = useScreen()
+  const { screen, open, openTab, back } = useScreen()
   const update = useAppUpdate()
   useLayoutEffect(() => applyTheme(data.theme), [data.theme])
 
@@ -67,13 +68,9 @@ export function App() {
     setForm(next.form)
   }
 
-  switch (screen.name) {
-    case 'info':
-      return <Info theme={data.theme} onTheme={(theme) => commit({ ...data, theme })} onBack={back} />
-    case 'cars':
-      return <CarList cars={data.cars} onEdit={(carId) => open({ name: 'edit-car', carId })} onBack={back} />
-    case 'edit-car':
-      return (
+  if (screen.name === 'edit-car') {
+    return (
+      <main className="shell">
         <CarForm
           car={data.cars.find((c) => c.id === screen.carId)}
           suggestedTankSize={data.lastCarId ? '' : form.tankSize}
@@ -81,9 +78,8 @@ export function App() {
           onDelete={deleteCar}
           onBack={back}
         />
-      )
-    case 'history':
-      return <History fillUps={data.fillUps} onDelete={deleteFillUp} onBack={back} />
+      </main>
+    )
   }
 
   const outcome = compute(mode, form)
@@ -103,52 +99,63 @@ export function App() {
   }
 
   return (
-    <main className="shell">
-      <div className="top">
-        <header className="bar">
-          <h1>Blend Calc</h1>
-          <nav>
-            {(['cars', 'history', 'info'] as const).map((name) => (
-              <button key={name} type="button" className="plain" onClick={() => open({ name })}>
-                {{ cars: 'Cars', history: 'History', info: 'Settings' }[name]}
-              </button>
-            ))}
-          </nav>
-        </header>
-        <Segmented
-          className="modes"
-          label="Calculator mode"
-          options={[{ value: 'target', label: 'What do I add?' }, { value: 'mix', label: 'What will I get?' }]}
-          value={mode}
-          onChange={setMode}
-        />
-        <Result mode={mode} outcome={outcome} />
-      </div>
-      <div className="inputs">
-        {!data.safetyNoteSeen && (
-          <aside className="first-run" aria-label="Safety note">
-            <SafetyText />
-            <button type="button" className="primary" onClick={() => commit({ ...data, safetyNoteSeen: true })}>
-              Got it
-            </button>
-          </aside>
-        )}
-        {data.cars.length > 0 && (
-          <div className="field car-picker">
-            <label htmlFor="car">Car</label>
-            <select id="car" value={data.lastCarId ?? ''} onChange={(e) => selectCar(e.target.value || null)}>
-              {data.cars.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              <option value="">{NO_CAR}</option>
-            </select>
+    <main className={screen.name === 'main' ? 'shell calculator' : 'shell'}>
+      {screen.name === 'info' && <Info theme={data.theme} onTheme={(theme) => commit({ ...data, theme })} />}
+      {screen.name === 'cars' && <CarList cars={data.cars} onEdit={(carId) => open({ name: 'edit-car', carId })} />}
+      {screen.name === 'history' && <History fillUps={data.fillUps} onDelete={deleteFillUp} />}
+      {screen.name === 'main' && (
+        <>
+          <div className="top">
+            <header className="bar">
+              <h1>Blend Calc</h1>
+              {data.cars.length > 0 ? (
+                <select
+                  className="pill"
+                  aria-label="Car"
+                  value={data.lastCarId ?? ''}
+                  onChange={(e) => selectCar(e.target.value || null)}
+                >
+                  {data.cars.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="">{NO_CAR}</option>
+                </select>
+              ) : (
+                <button type="button" className="pill" onClick={() => open({ name: 'edit-car', carId: null })}>
+                  Add a car
+                </button>
+              )}
+            </header>
+            <Options
+              label="Calculator mode"
+              options={[
+                { value: 'target', label: 'What do I add?' },
+                { value: 'mix', label: 'What will I get?' },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+            <Result mode={mode} outcome={outcome} tankSize={form.tankSize} />
           </div>
-        )}
-        <Calculator mode={mode} form={form} onChange={editForm} />
-      </div>
-      <footer className="save-bar">
+          <div className="scroll">
+            {!data.safetyNoteSeen && (
+              <aside className="card first-run" aria-label="Safety note">
+                <SafetyText />
+                <button type="button" className="primary" onClick={() => commit({ ...data, safetyNoteSeen: true })}>
+                  Got it
+                </button>
+              </aside>
+            )}
+            <Calculator mode={mode} form={form} onChange={editForm} />
+            <button type="button" className="primary" disabled={!canSave} onClick={saveFillUp}>
+              Save fill-up
+            </button>
+          </div>
+        </>
+      )}
+      <footer>
         <div role="status">
           {update.available && <UpdatePrompt onInstall={update.install} onDismiss={update.dismiss} />}
           {notice && (
@@ -162,9 +169,13 @@ export function App() {
             </p>
           )}
         </div>
-        <button type="button" className="primary" disabled={!canSave} onClick={saveFillUp}>
-          Save fill-up
-        </button>
+        <Tabs
+          current={screen.name}
+          onOpen={(name) => {
+            setNotice(undefined)
+            openTab(name)
+          }}
+        />
       </footer>
     </main>
   )

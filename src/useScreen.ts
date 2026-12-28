@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Screen = { name: 'main' | 'info' | 'cars' | 'history' } | { name: 'edit-car'; carId: string | null }
+export type TabName = 'main' | 'cars' | 'history' | 'info'
+export type Screen = { name: TabName } | { name: 'edit-car'; carId: string | null }
 
 const MAIN: Screen = { name: 'main' }
 
@@ -16,9 +17,20 @@ export function useScreen() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  const back = () => window.history.back()
   const open = (next: Screen) => {
     window.history.pushState(next, '')
     setScreen(next)
   }
-  return { screen, open, back: () => window.history.back() }
+  /** Tabs sit one step above the calculator, so Back from any tab returns to it. */
+  const openTab = (name: TabName) => {
+    if (name === screen.name) return
+    if (name === 'main') back()
+    else if (screen.name === 'main') open({ name })
+    else {
+      window.history.replaceState({ name }, '')
+      setScreen({ name })
+    }
+  }
+  return { screen, open, openTab, back }
 }
