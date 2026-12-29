@@ -7,9 +7,10 @@
 
 :root {
   color-scheme: light dark;
-  --bg: #eef1f0;
-  --card: #ffffff;
-  --well: #e6ebe9;
+  --bg: #ffffff;
+  --card: #f2f5f4;
+  --sheet: #ffffff;
+  --well: #e8edeb;
   --ink: #12201b;
   --muted: #4b5a53;
   --line: #dfe5e2;
@@ -20,11 +21,11 @@
   --accent: #0b5c44;
   --danger: #a31212;
   --focus: #0050d8;
-  /* The result panel is the same day and night. */
-  --panel: #0b5c44;
+  /* Fuel colors are the same day and night. */
   --e85: #ffd34d;
   --gas: #0a0f0d;
-  font: 15px/1.35 Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --gas-edge: transparent;
+  font: 16px/1.35 Figtree, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -33,6 +34,8 @@
   :root:not([data-theme='light']) {
     --bg: #0d1411;
     --card: #18211d;
+    --sheet: #18211d;
+    --gas-edge: #4a5a53;
     --well: #26322d;
     --ink: #eef4f1;
     --muted: #b3c1bb;
@@ -49,6 +52,8 @@
 :root[data-theme='dark'] {
   --bg: #0d1411;
   --card: #18211d;
+  --sheet: #18211d;
+  --gas-edge: #4a5a53;
   --well: #26322d;
   --ink: #eef4f1;
   --muted: #b3c1bb;
@@ -67,7 +72,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
 h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
-h2 { font-size: 1rem; font-weight: 700; }
+h2 { font-size: 1.06rem; font-weight: 700; }
 button, input, select { font: inherit; color: inherit; }
 button { min-height: 44px; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -85,14 +90,14 @@ button { min-height: 44px; border: 0; background: none; cursor: pointer; touch-a
   flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
-.top { flex: none; padding: 0 16px 5px; }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 4px; }
+.top { flex: none; padding: 0 20px 4px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 8px; }
 .scroll:focus-visible { outline-offset: -3px; }
-.keyboard-open .calculator .bar, .keyboard-open .top > .switch, .keyboard-open footer { display: none; }
+.keyboard-open .calculator .bar, .keyboard-open footer { display: none; }
 .keyboard-open .top { padding-top: 8px; }
 
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
-.shell > .bar { padding: 0 16px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; }
+.shell > .bar { padding: 0 20px; }
 .bar h1 { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap; }
 
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -100,66 +105,72 @@ button { min-height: 44px; border: 0; background: none; cursor: pointer; touch-a
 /* Buttons and options */
 .pill { min-height: 44px; min-width: 0; padding: 0 16px; border: 0; border-radius: 22px; background: var(--card); font-weight: 600; text-overflow: ellipsis; }
 .primary { display: block; width: 100%; min-height: 48px; border-radius: 24px; background: var(--selected); color: var(--on-selected); font-weight: 700; }
-.calculator .bar select, .calculator .bar button:not(.save) { flex: 1; font-size: 16px; text-align: left; }
-.save { flex: none; background: var(--selected); color: var(--on-selected); }
-.save:disabled { background: color-mix(in srgb, var(--ink) 11%, var(--bg)); color: var(--muted); cursor: default; }
+/* Plain text buttons, so the top line stays quiet. Selects under 16px make iPhones zoom. */
+.text-button { flex: none; padding: 0; color: var(--accent); font-weight: 700; }
+.text-button:disabled { color: var(--muted); font-weight: 600; cursor: default; }
+.car { min-width: 0; max-width: 60%; min-height: 44px; margin-left: -4px; padding: 0; border: 0; background: var(--bg); font-size: 16px; font-weight: 700; text-overflow: ellipsis; }
 .primary:disabled { background: var(--well); color: var(--muted); cursor: default; }
 .danger { width: 100%; min-height: 52px; color: var(--danger); font-weight: 700; }
 .small-button { flex: none; padding: 0 16px; border-radius: 22px; background: var(--well); font-weight: 600; }
 .plain { padding: 0 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .switch { display: flex; padding: 2px; border-radius: 14px; background: var(--well); }
-.top > .switch { background: color-mix(in srgb, var(--ink) 11%, var(--bg)); }
 .switch button { flex: 1; padding: 0 12px; border-radius: 11px; font-weight: 600; white-space: nowrap; }
 .switch button[aria-pressed='true'] { background: var(--switch-on); box-shadow: 0 1px 3px rgb(0 0 0 / 0.22); }
-.chips { display: flex; gap: 4px; }
+.chips { display: flex; gap: 6px; }
 .chips button { flex: 1; min-width: 44px; min-height: 44px; padding: 0; border-radius: 13px; background: var(--well); font-weight: 650; }
-.chips button[aria-pressed='true'] { background: var(--selected); color: var(--on-selected); }
+.chips button[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
 
 /* Result */
-.result { margin-top: 5px; padding: 6px; border-radius: 18px; background: var(--panel); color: #ffffff; }
-.pumps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pumps.mix { grid-template-columns: auto auto; justify-content: space-between; align-items: end; }
-.big { min-width: 0; padding: 5px 10px 1px; }
-.big.block { border-radius: 14px; }
-.big.e85 { background: var(--e85); color: #12201b; }
-.big.gas { background: var(--gas); }
-.big-label { display: block; font-weight: 600; line-height: 1.2; }
-.big-value {
-  display: block;
-  font-size: min(19vw - 23px, 2.9rem); /* Leaves room for two-digit gallons on narrow phones. */
-  font-weight: 750;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.big-value small { font-size: 1.06rem; font-weight: 600; letter-spacing: 0; }
-.tank-bar { display: flex; gap: 2px; height: 9px; margin: 6px 0 3px; border-radius: 6px; overflow: hidden; background: rgb(255 255 255 / 0.16); }
-.tank-bar i { flex: 0 1 0; }
-.tank-bar .old { background: #7fb3a1; }
-.tank-bar .e85 { background: var(--e85); }
-.tank-bar .gas { background: var(--gas); }
-.facts { padding: 0 4px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
-.facts div { display: flex; gap: 6px; }
-.facts dd { font-weight: 750; font-variant-numeric: tabular-nums; }
-.message { margin-top: 4px; font-weight: 600; line-height: 1.3; }
-.result .message:not(.warning) { padding: 0 4px; }
-.message.warning { padding: 6px 10px; border-radius: 12px; background: #ffe0d9; color: #6b1200; }
+.blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.block { min-width: 0; padding: 11px 14px; border-radius: 20px; }
+.block.e85 { background: var(--e85); color: #12201b; }
+.block.gas { background: var(--gas); color: #ffffff; box-shadow: inset 0 0 0 1px var(--gas-edge); }
+.block.blend { background: #0b5c44; color: #ffffff; }
+.block.octane { background: var(--well); }
+.big-label { display: block; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.big-value { display: block; font-size: min(14.4vw, 3.6rem); font-weight: 750; line-height: 1.06; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.block.blend .big-value, .block.octane .big-value { font-size: min(12.8vw, 3.2rem); line-height: 1.192; }
+.outcome { padding-top: 8px; text-align: center; color: var(--muted); }
+.outcome strong { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; }
+.message { margin-top: 8px; font-weight: 600; line-height: 1.3; }
+.message.warning { padding: 8px 12px; border-radius: 12px; background: #ffe0d9; color: #6b1200; }
+
+/* Calculator questions */
+.question { padding-top: 14px; }
+.question .row-line label, .question h2 { font-size: 1.06rem; font-weight: 700; }
+.question .row { border: 0; }
+.question h2 ~ .row .row-line label { font-size: 1rem; font-weight: 500; }
+.question .entry { width: 100px; }
+.question .chips { margin-top: 6px; }
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 20px; padding: 11px 16px; border-radius: 16px; background: var(--card); text-align: left; }
+.summary > span:first-child > * { display: block; }
+.summary strong { font-weight: 650; }
+.summary strong + span { font-size: 0.94rem; color: var(--muted); }
+.edit, .link { color: var(--accent); font-weight: 700; }
+.link { display: block; margin: 4px auto 0; padding: 0 16px; }
+
+/* Panel over the calculator. It sits on the bottom of the visible area, so the keyboard can't cover it. */
+.sheet { position: fixed; inset: auto; top: calc(var(--app-top, 0px) + var(--app-height, 100dvh)); left: 50%; transform: translate(-50%, -100%); width: 100%; max-width: 560px; max-height: calc(var(--app-height, 100dvh) - 12px); margin: 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--sheet); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+.sheet::backdrop { background: rgb(0 0 0 / 0.5); }
+.sheet-body { padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
+.sheet h2 { padding: 4px 0 6px; font-size: 1.25rem; outline: 0; }
+.sheet h2 + .row { border-top: 0; }
+.sheet .primary { margin-top: 10px; }
+.sheet .switch { width: 190px; }
 
 /* Cards and rows */
-.card { margin-bottom: 5px; padding: 2px 12px; border-radius: 16px; background: var(--card); }
-.card-head { padding: 5px 0 1px; line-height: 1.2; }
-.scroll[role='region'] .card-head { padding: 10px 0 8px; }
+.card { margin-bottom: 10px; padding: 4px 16px; border-radius: 18px; background: var(--card); }
+.card-head { padding: 10px 0 8px; }
 .card > p { padding-bottom: 10px; }
 .card > .switch { margin-bottom: 8px; }
 .row { padding: 1px 0; border-top: 1px solid var(--line); }
 .row:first-child { border-top: 0; }
 .row-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .row-line label, .row-line > span:first-child { font-weight: 500; }
-.note { font-size: 0.9rem; color: var(--muted); padding-bottom: 4px; }
+.note { font-size: 0.9rem; color: var(--muted); }
 
-.entry { flex: none; display: flex; align-items: center; width: 112px; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--edge); }
+.entry { flex: none; display: flex; align-items: center; width: 112px; border-radius: 12px; background: var(--well); }
 .entry.wide { width: 65%; }
 .entry:focus-within { outline: 3px solid var(--focus); }
 .entry input { flex: 1; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; outline: 0; background: none; text-align: right; font-size: 1.18rem; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -168,34 +179,12 @@ button { min-height: 44px; border: 0; background: none; cursor: pointer; touch-a
 .entry input::placeholder { color: var(--muted); opacity: 1; }
 .suffix { flex: none; padding-right: 12px; color: var(--muted); pointer-events: none; }
 
-/* Calculator rows: label, slider and box share one line, and short fields sit in pairs. */
-.calculator .row-line label, .octane > span { font-size: 14px; line-height: 1.15; text-wrap: balance; }
-.calculator .entry { width: 76px; }
-.calculator .entry input { padding-left: 6px; }
-/* The box reaches under its unit, so tapping the unit works too. */
-.calculator .entry input:not(:last-child) { margin-right: -20px; padding-right: 23px; }
-.calculator .suffix { padding-right: 8px; }
-.row-line:has(.slider) label { flex: none; width: 61px; }
-.row-line:has(.slider) { gap: 5px; }
-.calculator .row-line:has(.slider) .entry { width: 72px; }
-.row-line .slider { flex: 1; min-width: 0; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; border-top: 1px solid var(--line); }
-.pair:first-child, .pair .row { border-top: 0; }
-.pair .switch button { padding: 0 4px; }
-.pair .switch { padding: 0; }
-.picks .chips { flex: 1; }
-.calculator .picks .entry { width: 60px; }
-.octane { gap: 5px; }
-.octane .chips { flex: none; gap: 3px; }
-.calculator .octane .entry { width: 46px; }
-.octane .entry input { padding: 0; text-align: center; }
-
 /* Sliders. Only the thumb responds to touch, so scrolling past one can't change it. */
 input[type='range'] {
   --end: calc(22px + var(--at) * (100% - 44px));
-  --rest: color-mix(in srgb, var(--edge) 50%, var(--card));
+  --rest: color-mix(in srgb, var(--edge) 50%, var(--bg));
   --track: linear-gradient(to right, var(--accent) var(--end), var(--rest) var(--end));
-  --thumb: radial-gradient(circle, var(--card) 0 5px, var(--accent) 5.500px 11px, transparent 11.500px);
+  --thumb: radial-gradient(circle, var(--bg) 0 6px, var(--accent) 6.500px 13px, transparent 13.500px);
   appearance: none;
   display: block;
   width: 100%;
@@ -209,21 +198,21 @@ input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; backgro
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 44px; height: 44px; margin-top: -19px; background: var(--thumb); pointer-events: auto; cursor: grab; touch-action: none; }
 input[type='range']::-moz-range-thumb { width: 44px; height: 44px; border: 0; background: var(--thumb); pointer-events: auto; cursor: grab; touch-action: none; }
 
-/* The value rides above the thumb; the scale sits below. Both use the thumb's own path along the track. */
-.slider { position: relative; padding-top: 4px; }
-.slider-value, .scale span { position: absolute; left: calc(22px + var(--at) * (100% - 44px)); transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.slider-value { top: 0; font-size: 13px; font-weight: 750; line-height: 14px; color: var(--accent); pointer-events: none; }
-.scale { position: relative; height: 16px; margin-top: -11px; font-size: 11px; line-height: 12px; color: var(--muted); }
-.scale span { top: 4px; }
-.scale span::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 4px; background: var(--edge); }
+/* From top to bottom: the label that follows the thumb, marks, track, marks. All use the thumb's own path. */
+.slider { padding-bottom: 2px; }
+.slider-value, .marks { position: relative; height: 16px; font-size: 13px; line-height: 16px; }
+.slider-value { height: 18px; font-size: 15px; font-weight: 750; line-height: 18px; color: var(--accent); }
+.slider-value span, .marks span { position: absolute; left: calc(22px + var(--at) * (100% - 44px)); transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.marks { color: var(--muted); }
+/* The thumb's touch area is taller than it looks, so marks tuck in close to the track. */
+.marks.above { margin-bottom: -7px; }
+.marks.above span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 5px; background: var(--edge); }
+/* With nothing below the track, let the next row use the spare touch area. */
+.slider input:last-child { margin-bottom: -10px; }
+.marks.below { margin-top: -8px; font-weight: 650; }
 
-.more { margin-bottom: 0; }
-.more summary { min-height: 44px; padding: 3px 0; cursor: pointer; }
-.more summary h2 { display: inline; }
-.more summary .note { display: block; padding: 0; font-size: 12px; line-height: 1.3; }
-.more summary + .row { border-top: 1px solid var(--line); }
-.first-run { padding: 16px; }
-.first-run .primary { margin-top: 4px; }
+.first-run { padding: 14px 16px; }
+.first-run .primary { margin-top: 10px; }
 
 /* Lists and forms */
 .list { list-style: none; }
@@ -237,39 +226,19 @@ input[type='range']::-moz-range-thumb { width: 44px; height: 44px; border: 0; ba
 .car-form .message { margin: 0 0 12px; }
 
 /* Bottom: notices, then tabs within thumb reach */
-footer { flex: none; background: var(--card); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
+footer { flex: none; background: var(--bg); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
 .notice { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 2px 16px; font-weight: 600; border-bottom: 1px solid var(--line); }
 .tabs { display: flex; }
 .tabs button { flex: 1; min-height: 48px; padding: 4px 0 2px; font-size: 0.82rem; font-weight: 600; line-height: 1.3; color: var(--muted); }
 .tabs svg { display: block; margin: 0 auto 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tabs [aria-current] { color: var(--accent); font-weight: 750; }
 
-/* Tall phones have room to spare, so spread the rows out a little. */
-@media (min-height: 800px) {
-  .card { margin-bottom: 8px; }
-  .calculator .row { padding: 4px 0; }
-  .calculator .pair .row { padding: 3px 0; }
-}
-/* Short phones: tighter result, so more of the inputs show. */
-@media (max-height: 700px) {
-  .calculator .bar { min-height: 46px; }
-  .big { padding: 3px 10px 0; }
-  .big-value { font-size: min(19vw - 23px, 2.4rem); }
-}
 /* Very narrow phones */
 @media (max-width: 340px) {
-  .switch button { padding: 0 8px; }
+  .top, .scroll { padding-left: 14px; padding-right: 14px; }
   .chips { gap: 4px; }
-  .big { padding-left: 8px; padding-right: 8px; }
-  .big-label { font-size: 0.94rem; white-space: nowrap; }
-  .card { padding-left: 10px; padding-right: 10px; }
-  .calculator .entry { width: 74px; }
-  .pair { grid-template-columns: 1.15fr 1fr; gap: 6px; }
-  .picks { flex-wrap: wrap; justify-content: flex-end; gap: 2px 8px; }
-  .picks .chips { flex-basis: 100%; }
-  .row-line .scale span:nth-child(even) { display: none; }
-  .octane > span { width: 100%; }
-  .octane .chips { flex: 1 0 auto; }
+  .block { padding: 8px 10px; }
+  .big-label { font-size: 0.94rem; }
 }
 /* Phone held sideways: result beside the inputs. */
 @media (orientation: landscape) and (max-height: 500px) {

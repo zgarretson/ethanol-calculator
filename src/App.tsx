@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState } from 'react'
 import { Calculator } from './Calculator'
 import { CarForm, CarList } from './Cars'
-import { Options } from './components'
 import { compute, fmtBlend, type FormState, type Mode } from './form'
+import { FuelSheet } from './FuelSheet'
 import { addFillUp, formAfterFillUp, formForCar, NO_CAR, removeCar, removeFillUp, saveCar } from './garage'
 import { History } from './History'
 import { Info, SafetyText } from './Info'
@@ -98,19 +98,21 @@ export function App() {
     setForm(to.form)
   }
 
+  const tab = screen.name === 'fuel' ? 'main' : screen.name
+
   return (
-    <main className={screen.name === 'main' ? 'shell calculator' : 'shell'}>
+    <main className={tab === 'main' ? 'shell calculator' : 'shell'}>
       {screen.name === 'info' && <Info theme={data.theme} onTheme={(theme) => commit({ ...data, theme })} />}
       {screen.name === 'cars' && <CarList cars={data.cars} onEdit={(carId) => open({ name: 'edit-car', carId })} />}
       {screen.name === 'history' && <History fillUps={data.fillUps} onDelete={deleteFillUp} />}
-      {screen.name === 'main' && (
+      {tab === 'main' && (
         <>
           <div className="top">
             <header className="bar">
               <h1 className="hidden">Blend Calc</h1>
               {data.cars.length > 0 ? (
                 <select
-                  className="pill"
+                  className="car"
                   aria-label="Car"
                   value={data.lastCarId ?? ''}
                   onChange={(e) => selectCar(e.target.value || null)}
@@ -123,24 +125,15 @@ export function App() {
                   <option value="">{NO_CAR}</option>
                 </select>
               ) : (
-                <button type="button" className="pill" onClick={() => open({ name: 'edit-car', carId: null })}>
+                <button type="button" className="text-button" onClick={() => open({ name: 'edit-car', carId: null })}>
                   Add a car
                 </button>
               )}
-              <button type="button" className="pill save" disabled={!canSave} onClick={saveFillUp}>
+              <button type="button" className="text-button" disabled={!canSave} onClick={saveFillUp}>
                 Save fill-up
               </button>
             </header>
-            <Options
-              label="Calculator mode"
-              options={[
-                { value: 'target', label: 'What do I add?' },
-                { value: 'mix', label: 'What will I get?' },
-              ]}
-              value={mode}
-              onChange={setMode}
-            />
-            <Result mode={mode} outcome={outcome} tankSize={form.tankSize} />
+            <Result mode={mode} outcome={outcome} />
           </div>
           <div className="scroll">
             {!data.safetyNoteSeen && (
@@ -151,8 +144,9 @@ export function App() {
                 </button>
               </aside>
             )}
-            <Calculator mode={mode} form={form} onChange={editForm} />
+            <Calculator mode={mode} form={form} onChange={editForm} onMode={setMode} onEdit={() => open({ name: 'fuel' })} />
           </div>
+          {screen.name === 'fuel' && <FuelSheet mode={mode} form={form} onChange={editForm} onClose={back} />}
         </>
       )}
       <footer>
@@ -170,7 +164,7 @@ export function App() {
           )}
         </div>
         <Tabs
-          current={screen.name}
+          current={tab}
           onOpen={(name) => {
             setNotice(undefined)
             openTab(name)

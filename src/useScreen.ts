@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 
 export type TabName = 'main' | 'cars' | 'history' | 'info'
-export type Screen = { name: TabName } | { name: 'edit-car'; carId: string | null }
+/** "fuel" is the calculator with the Tank and fuel panel open. */
+export type Screen = { name: TabName | 'fuel' } | { name: 'edit-car'; carId: string | null }
 
 const MAIN: Screen = { name: 'main' }
 

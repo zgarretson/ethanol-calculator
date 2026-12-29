@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fuelRange, numberScale, PERCENT_FULL, tankScale, targetRange, textAt, thumbAt, trackMax } from './slider'
+import { fuelRange, gallonMarks, gaugeMarks, percentFull, PERCENT_FULL, textAt, thumbAt, trackMax } from './slider'
 
 describe('sliders', () => {
   const odd = fuelRange(13.2)!
@@ -15,28 +15,23 @@ describe('sliders', () => {
   it('has no fuel slider without a tank size', () => {
     expect([fuelRange(NaN), fuelRange(0), fuelRange(-1)]).toEqual([undefined, undefined, undefined])
   })
-  it('marks round numbers along the target slider', () => {
-    const scale = numberScale(targetRange('10', '80'), '%')
-    expect(scale.marks.map((m) => m.label)).toEqual(['10%', '20%', '30%', '40%', '50%', '60%', '70%', '80%'])
-    expect([scale.marks[0]!.at, scale.marks[7]!.at]).toEqual([0, 1])
-    expect(scale.format(27.5)).toBe('27.5%')
+  it('marks gallons across the tank, in gallons or percent', () => {
+    const marks = gallonMarks(16, fuelRange(16)!)
+    expect(marks.map((m) => m.label)).toEqual(['0', '2', '4', '6', '8', '10', '12', '14', '16'])
+    expect([marks[0]!.at, marks[4]!.at, marks[8]!.at]).toEqual([0, 0.5, 1])
+    expect(gallonMarks(16, PERCENT_FULL)).toEqual(marks)
+    expect(gallonMarks(NaN, PERCENT_FULL)).toEqual([])
   })
-  it('never crowds a scale, whatever the range', () => {
-    for (const max of [0.3, 1, 3.7, 7, 12, 40, 100, 250]) {
-      const { marks } = numberScale(fuelRange(max)!, ' gal')
-      expect(marks.length).toBeLessThanOrEqual(8)
-      expect(numberScale(fuelRange(max)!, ' gal', 5).marks.length).toBeLessThanOrEqual(6)
+  it('never crowds the gallon marks, whatever the tank size', () => {
+    for (const size of [0.3, 1, 3.7, 7, 12, 13.2, 18.5, 26, 40, 100, 250]) {
+      const marks = gallonMarks(size, fuelRange(size)!)
+      expect(marks.length).toBeLessThanOrEqual(11)
       expect(marks.every((m) => m.at >= 0 && m.at <= 1)).toBe(true)
     }
   })
-  it('shows percent of the tank in quarters, in gallons or percent', () => {
-    expect(tankScale(odd).marks.map((m) => m.label)).toEqual(['0%', '25%', '50%', '75%', '100%'])
-    expect(tankScale(odd).marks[4]!.at).toBe(1)
-    expect([tankScale(odd).format(13.2), tankScale(odd).format(6.6), tankScale(PERCENT_FULL).format(40)]).toEqual(['100%', '50%', '40%'])
-  })
-  it('limits the target to blends the two fuels can make', () => {
-    expect(targetRange('10', '80')).toEqual({ min: 10, max: 80, step: 1 })
-    expect(targetRange('', '80')).toEqual({ min: 0, max: 100, step: 1 })
-    expect(targetRange('80', '80')).toEqual({ min: 0, max: 100, step: 1 })
+  it('reads like a fuel gauge', () => {
+    expect(gaugeMarks(odd).map((m) => m.label)).toEqual(['E', '1/2', 'F'])
+    expect([gaugeMarks(odd)[0]!.at, gaugeMarks(odd)[2]!.at]).toEqual([0, 1])
+    expect([percentFull(13.2, odd), percentFull(6.6, odd), percentFull(40, PERCENT_FULL)]).toEqual(['100%', '50%', '40%'])
   })
 })

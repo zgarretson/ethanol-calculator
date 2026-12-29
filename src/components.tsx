@@ -1,6 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { parse } from './form'
-import { textAt, thumbAt, trackMax, trackPosition, type SliderRange, type SliderScale } from './slider'
+import { textAt, thumbAt, trackMax, trackPosition, type Mark, type SliderRange } from './slider'
 
 interface NumberInputProps {
   id?: string
@@ -8,18 +8,16 @@ interface NumberInputProps {
   value: string
   onChange: (value: string) => void
   placeholder?: string
-  describedBy?: string
   suffix?: string
 }
 
 /** A number box with its unit. The outer label or `label` names it. */
-export function NumberInput({ id, label, value, onChange, placeholder, describedBy, suffix }: NumberInputProps) {
+export function NumberInput({ id, label, value, onChange, placeholder, suffix }: NumberInputProps) {
   return (
     <span className="entry">
       <input
         id={id}
         aria-label={label}
-        aria-describedby={describedBy}
         type="text"
         inputMode="decimal"
         enterKeyHint="done"
@@ -35,37 +33,56 @@ export function NumberInput({ id, label, value, onChange, placeholder, described
   )
 }
 
-interface SliderProps {
+/** How a row's slider looks: its range, marks above and below the track, and a label that follows the thumb. */
+export interface SliderLook {
+  range: SliderRange
+  above?: Mark[]
+  below?: Mark[]
+  format?: (value: number) => string
+}
+
+interface SliderProps extends SliderLook {
   label: string
   /** Text from the number box, so the two always agree. */
   value: string
-  range: SliderRange
-  scale: SliderScale
   suffix: string
   onChange: (value: string) => void
 }
 
 const place = (at: number) => ({ '--at': at }) as CSSProperties
 
-export function Slider({ label, value, range, scale, suffix, onChange }: SliderProps) {
+function Marks({ marks, side }: { marks: Mark[]; side: 'above' | 'below' }) {
+  return (
+    <div className={`marks ${side}`} aria-hidden="true">
+      {marks.map((m) => (
+        <span key={m.label} style={place(m.at)}>
+          {m.label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function Slider({ label, value, range, above, below, format, suffix, onChange }: SliderProps) {
   const thumb = thumbAt(value, range)
   const update = (n: number) => onChange(textAt(n, range))
   // The label always matches the box, even past the end of the track. Blank or absurd numbers show none.
   const typed = parse(value)
   const shown = typed < 1000 ? typed : undefined
-  const reading = shown === undefined ? 'not set' : scale.format(shown)
-  const amount = `${value.trim()} ${suffix}`
+  const reading = shown !== undefined && format?.(shown)
+  const spoken = shown === undefined ? 'not set' : [suffix === 'gal' && `${value.trim()} gal`, reading].filter(Boolean).join(', ')
   return (
     <div className="slider">
-      {shown !== undefined && (
-        <span className="slider-value" style={place(trackPosition(shown, range))} aria-hidden="true">
-          {reading}
-        </span>
+      {format && (
+        <div className="slider-value" aria-hidden="true">
+          {shown !== undefined && <span style={place(trackPosition(shown, range))}>{reading}</span>}
+        </div>
       )}
+      {above && <Marks marks={above} side="above" />}
       <input
         type="range"
         aria-label={`${label} slider`}
-        aria-valuetext={suffix === 'gal' && shown !== undefined ? `${amount}, ${reading}` : reading}
+        aria-valuetext={spoken}
         min={range.min}
         max={trackMax(range)}
         step={range.step}
@@ -75,13 +92,7 @@ export function Slider({ label, value, range, scale, suffix, onChange }: SliderP
         // Tapping the thumb without moving it fills in a blank box, e.g. 0 for an empty tank.
         onPointerUp={() => value.trim() === '' && update(thumb)}
       />
-      <div className="scale" aria-hidden="true">
-        {scale.marks.map((m) => (
-          <span key={m.label} style={place(m.at)}>
-            {m.label}
-          </span>
-        ))}
-      </div>
+      {below && <Marks marks={below} side="below" />}
     </div>
   )
 }
@@ -92,45 +103,19 @@ interface RowProps {
   onChange: (value: string) => void
   suffix?: string
   placeholder?: string
-  note?: string
-  range?: SliderRange
-  scale?: SliderScale
-  /** What the slider shows, when that differs from the text in the box. */
-  sliderValue?: string
-  onSlide?: (value: string) => void
+  slider?: SliderLook
 }
 
-/** One line of a card: label, then a slider when there is a range, then the number box. */
-export function Row({ label, value, onChange, suffix, placeholder, note, range, scale, sliderValue, onSlide }: RowProps) {
+/** A label and its number box, with a slider underneath when there is a range to slide over. */
+export function Row({ label, value, onChange, suffix, placeholder, slider }: RowProps) {
   const id = useId()
   return (
     <div className="row">
       <div className="row-line">
         <label htmlFor={id}>{label}</label>
-        {range && scale && (
-          <Slider
-            label={label}
-            value={sliderValue ?? value}
-            range={range}
-            scale={scale}
-            suffix={suffix ?? ''}
-            onChange={onSlide ?? onChange}
-          />
-        )}
-        <NumberInput
-          id={id}
-          value={value}
-          onChange={onChange}
-          suffix={suffix}
-          placeholder={placeholder}
-          describedBy={note && `${id}-note`}
-        />
+        <NumberInput id={id} value={value} onChange={onChange} suffix={suffix} placeholder={placeholder} />
       </div>
-      {note && (
-        <p className="note" id={`${id}-note`}>
-          {note}
-        </p>
-      )}
+      {slider && <Slider {...slider} label={label} value={value} suffix={suffix ?? ''} onChange={onChange} />}
     </div>
   )
 }
@@ -157,10 +142,9 @@ export function Options<T extends string>({ label, options, value, onChange, loo
   )
 }
 
-/** `label` names a card for screen readers when it has no visible title. */
-export function Card({ title, label, children }: { title?: string; label?: string; children: ReactNode }) {
+export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="card" aria-label={label}>
+    <section className="card">
       {title && <h2 className="card-head">{title}</h2>}
       {children}
     </section>

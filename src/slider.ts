@@ -26,13 +26,6 @@ export function fuelRange(max: number): SliderRange | undefined {
 }
 export const PERCENT_FULL: SliderRange = { min: 0, max: 100, step: 5 }
 
-/** Only blends between the two fuels can be made, so the target slider covers just those. */
-export function targetRange(gasEthanol: string, e85Ethanol: string): SliderRange {
-  const min = Math.floor(parse(gasEthanol))
-  const max = Math.ceil(parse(e85Ethanol))
-  return min >= 0 && max <= 100 && max > min ? { min, max, step: 1 } : { min: 0, max: 100, step: 1 }
-}
-
 /** How far along the track a value sits, 0 to 1. */
 export function trackPosition(value: number, range: SliderRange): number {
   if (value >= range.max) return 1
@@ -45,27 +38,23 @@ export interface Mark {
   label: string
 }
 
-/** What a slider writes above its handle and along its scale. */
-export interface SliderScale {
-  marks: Mark[]
-  format: (value: number) => string
-}
-
-/** A mark at each round number, with at most `gaps` spaces between them so they stay readable. */
-export function numberScale(range: SliderRange, unit: '%' | ' gal', gaps = 7): SliderScale {
-  const format = (value: number) => `${Number(value.toFixed(1))}${unit}`
-  const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((s) => (range.max - range.min) / s <= gaps) ?? range.max
+/** Whole-gallon marks for a tank of this size, on a slider that covers all of it. At most 10 gaps, so they stay readable. */
+export function gallonMarks(gallons: number, range: SliderRange): Mark[] {
+  if (!(gallons > 0)) return []
+  const step = [0.5, 1, 2, 5, 10, 20, 50, 100].find((n) => gallons / n <= 10) ?? gallons
   const marks: Mark[] = []
-  for (let v = Math.ceil(range.min / step) * step; v <= range.max + 1e-9; v += step) {
-    marks.push({ at: trackPosition(v, range), label: unit === '%' ? format(v) : String(v) })
+  for (let v = 0; v <= gallons + 1e-9; v += step) {
+    marks.push({ at: trackPosition((v / gallons) * range.max, range), label: String(v) })
   }
-  return { marks, format }
+  return marks
 }
 
-/** Quarter marks like a fuel gauge, for a slider that covers the whole tank. */
-export function tankScale(range: SliderRange): SliderScale {
-  return {
-    marks: [0, 25, 50, 75, 100].map((p) => ({ at: trackPosition((p / 100) * range.max, range), label: `${p}%` })),
-    format: (value) => `${Math.round((value / range.max) * 100)}%`,
-  }
-}
+/** Empty, half and full, like the gauge in the car. */
+export const gaugeMarks = (range: SliderRange): Mark[] =>
+  [['E', 0], ['1/2', 0.5], ['F', 1]].map(([label, share]) => ({
+    at: trackPosition(Number(share) * range.max, range),
+    label: String(label),
+  }))
+
+/** How full the tank is, for the label above the thumb. */
+export const percentFull = (value: number, range: SliderRange) => `${Math.round((value / range.max) * 100)}%`

@@ -25,7 +25,8 @@ Logic is in pure `.ts` files with tests. UI is in `.tsx` files.
 | `src/garage.ts` | Rules for cars, fill-ups and carrying over the last blend |
 | `src/storage.ts` | The only file that touches localStorage. One versioned record; drops damaged items on load. |
 | `src/App.tsx` | Holds all state, picks the screen |
-| `src/slider.ts` | Slider ranges and snapping. Every slider sits beside a number box for exact values. |
+| `src/slider.ts` | Slider ranges, snapping and marks. Every slider sits under a number box for exact values. |
+| `src/Calculator.tsx`, `src/FuelSheet.tsx` | Main screen: only what changes at each fill-up. The rest is in the "Tank and fuel" panel behind Edit. |
 | `src/useScreen.ts` | Screens in browser history, so the phone's back button works |
 | `src/theme.ts` | Applies Auto, Day or Night. Night colors are listed twice in `styles.css`; change both. |
 | `src/viewport.ts` | Sizes the app to the visible area so the result stays above the keyboard |
@@ -65,9 +66,11 @@ blend octane = (1 - x(e))*H + x(e)*99.5
 - If the shape of saved data changes, bump `VERSION` in `storage.ts` and convert old data. Unknown versions currently load as empty, which would lose people's cars.
 - Keep URLs relative (`base: './'`). Don't add a manifest `id`: it resolves to the site root and would clash with other apps on the same github.io address.
 - Never reload without asking. Updates go through the prompt.
-- Look: rounded cards on a pale background, a green result panel, yellow for E85 and black for pump gas, Figtree font (bundled, so it works offline), tabs at the bottom.
+- Look: plain and quiet. White page (near-black at night), large yellow E85 and black pump gas blocks, green accents, Figtree font (bundled, so it works offline), tabs at the bottom.
+- Keep the main screen to two questions, fuel level and target blend. New settings go in the "Tank and fuel" panel or Settings.
+- The fuel slider shows gallons above, E 1/2 F below, and the percent above the thumb.
 - Only the slider's thumb responds to touch, so scrolling past one can't change a value.
-- The whole calculator (with "More settings" closed) should fit without scrolling at 360x728, a small 1080p phone with the app installed.
+- The main screen should fit without scrolling at 360x728, a small 1080p phone with the app installed.
 - A blank "Fill to" box means full.
 - Tap targets at least 44px. Inputs at least 16px text, or iPhones zoom in. Support light and dark.
 - Always say "Estimated octane" (or "est." in tight lists).
